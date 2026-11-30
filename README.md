@@ -81,8 +81,9 @@ in the table under `notify`.
 
 ## `notify` — one line after the command's output, never an error
 
-Once per 24 hours, when a newer release can be installed, one line goes to
-stderr:
+Once per interval, when a newer release can be installed, one line goes to
+stderr. The interval is `notify(interval=...)` when given, then the variables
+below, then `pyselfupdate.notifier.DEFAULT_INTERVAL`:
 
 ```text
 mytool v1.4.0 available (running v1.3.2) — run `mytool update`
@@ -331,9 +332,9 @@ GITHUB_TOKEN_COMMAND='op read op://vault/gh/token'
 GITHUB_TOKEN_COMMAND=''                         # run nothing, stay anonymous
 ```
 
-It never raises. A command that is not installed, exits non-zero, or takes
-longer than ten seconds degrades to an unauthenticated request, which still
-works against a public repository.
+It never raises. A command that is not installed, exits non-zero, or runs past
+`pyselfupdate.github.COMMAND_TIMEOUT_SECONDS` degrades to an unauthenticated
+request, which still works against a public repository.
 
 `token_func` is for a credential neither the environment nor a command can
 produce. It is called lazily, for the same reason the command is. The notify
