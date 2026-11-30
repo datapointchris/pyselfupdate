@@ -85,8 +85,8 @@ def check(config: Config) -> Result:
     Reads uv's receipt to learn where an update would come from. A git install
     takes the source's newest release, whose tag exists once the release does.
     An index install takes the newest version its index serves, which
-    `read_index_latest` asks uv for: a release can exist before its upload
-    finishes, and stays when the upload fails.
+    `read_index_latest` asks uv for. Its docstring says why the release cannot
+    stand in.
 
     Raises `NotInstalledError` when the receipt cannot be read, and refuses no
     install the receipt describes. A caller reporting the result runs

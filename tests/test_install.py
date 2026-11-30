@@ -45,7 +45,10 @@ def test_reads_a_pinned_git_install(make_receipt) -> None:
 
 
 def test_a_workspace_member_reinstalls_from_its_subdirectory(make_receipt) -> None:
-    """uv records `#subdirectory=` in the query. Dropped, the update would install the workspace root, which holds no project."""
+    """uv records the member as `subdirectory=` in the git URL's query.
+
+    Without it, the requirement names the workspace root, which holds no project.
+    """
     make_receipt('mytool', '{ name = "mytool", git = "https://github.com/x/mono.git?subdirectory=cli&rev=v1.0.0" }')
 
     installation = read_installation('mytool')

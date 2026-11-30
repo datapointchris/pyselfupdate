@@ -222,11 +222,8 @@ def test_an_unreadable_lock_exits_non_zero_having_installed_nothing(pinned, inst
 
 @pytest.mark.parametrize('markup_mode', [None, 'rich', 'markdown'])
 def test_every_leaf_the_command_registers_carries_an_example(markup_mode: typer.core.MarkupMode) -> None:
-    """A reader who reached the command by tab-completion copies its example, so each leaf needs one.
-
-    Reads the `help` field the screen is built from, under each markup mode
-    `update_help` lays out differently.
-    """
+    """Reads the `help` field the screen is built from, under each markup mode
+    `update_help` lays out differently."""
     app = typer.Typer(rich_markup_mode=markup_mode)
 
     @app.callback()

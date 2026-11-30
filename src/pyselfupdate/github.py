@@ -1,9 +1,10 @@
 """GitHub as a release source.
 
-Uses `urllib.request`, because the package has no runtime dependencies. The
-HTTP client weighed against that, and when to revisit it, are under the
-zero-dependency constraint in the repository's CLAUDE.md.
-`_CredentialScopedRedirects` covers the redirect hazard a client would.
+Uses `urllib.request`, because the package has no runtime dependencies and
+makes one JSON request. It moves to httpx2 when the package needs a second
+request shape, such as a client object, streaming or an asset download, or
+when every consumer already declares httpx2. `_CredentialScopedRedirects`
+drops `Authorization` on a redirect off the origin, which a client would do.
 """
 
 from __future__ import annotations

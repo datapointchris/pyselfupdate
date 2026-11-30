@@ -528,9 +528,10 @@ def run_command(
 ) -> subprocess.CompletedProcess[str]:
     """Run a program to completion and capture what it printed.
 
-    Every process this package starts goes through here. `timeout` bounds the call in seconds. Past it the program is killed and
-    `subprocess.TimeoutExpired` is raised, which each caller turns into its own
-    failure. None runs unbounded. `stdin` is written to the program's standard input.
+    Every process this package starts goes through here. `timeout` bounds the
+    call in seconds. Past it the program is killed and `subprocess.TimeoutExpired`
+    is raised, which each caller turns into its own failure. None runs
+    unbounded. `stdin` is written to the program's standard input.
     """
     return subprocess.run(command, cwd=cwd, input=stdin, capture_output=True, text=True, check=False, timeout=timeout)
 

@@ -91,10 +91,9 @@ def notify(
     `update_command` is the subcommand the notice tells the reader to run, as
     in `<tool> <update_command>`. Pass the name given to `add_update_command`
     when it is not `update`, or None for a tool with no update command, which
-    prints the notice without a hint. This layer cannot see the consumer's
-    command tree, so the consumer names the verb rather than the library
-    guessing one. A hint naming a command the tool lacks costs the reader a
-    failed retry at the moment they act on it.
+    prints the notice without a hint. Nothing here checks the name against the
+    consumer's command tree, so a wrong one prints a hint the reader's retry
+    fails on.
     """
     try:
         return _notify(
