@@ -214,7 +214,7 @@ def _source_flags(recorded: dict) -> tuple[str, ...]:
     # passes it back. Passing each source once holds it at two copies, rather
     # than adding one to the receipt per update.
     distinct = dict.fromkeys(pairs)
-    return tuple(part for flag, value in distinct for part in (flag, value) if part)
+    return tuple(part for part in chain.from_iterable(distinct) if part)
 
 
 def _split_git(git: str) -> tuple[str, dict[str, str], str]:
