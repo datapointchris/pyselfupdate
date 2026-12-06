@@ -5,6 +5,7 @@ from __future__ import annotations
 import sys
 from dataclasses import dataclass
 from dataclasses import field
+from dataclasses import replace
 
 from pyselfupdate import version as semver
 from pyselfupdate.config import Config
@@ -180,14 +181,7 @@ def install_release(config: Config, result: Result, installation: Installation, 
         source_flags=installation.source_flags,
     )
 
-    return Result(
-        current=result.current,
-        latest=result.latest,
-        applied=True,
-        release=result.release,
-        lock_missing=installation.kind is InstallKind.GIT and pins is None,
-        index_latest=result.index_latest,
-    )
+    return replace(result, applied=True, lock_missing=installation.kind is InstallKind.GIT and pins is None)
 
 
 def update(config: Config, *, quiet: bool = True) -> Result:
