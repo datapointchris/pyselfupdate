@@ -309,9 +309,16 @@ class GitHubSource:
 
 def _http_error(owner: str, repo: str, error: urllib.error.HTTPError, *, authenticated: bool) -> SelfUpdateError:
     if error.code == 404:
-        # A private repository reached without a token is indistinguishable
-        # from one that does not exist, and saying so is more useful than
-        # reporting a bare 404.
+        # GitHub answers 404 alike for a repository with no release, one that
+        # does not exist, and one the request may not read. Which of those can
+        # apply depends on whether the request carried a token, so the message
+        # lists only the ones that fit it rather than blaming a missing token
+        # the request did send.
+        if authenticated:
+            return NoReleaseError(
+                f'GitHub answered 404 for {owner}/{repo} to a request carrying a token: '
+                'it publishes no release, does not exist, or the token cannot read it'
+            )
         return NoReleaseError(f'{owner}/{repo} has no releases, or is private and no token was supplied')
     if error.code in (401, 403):
         remaining = error.headers.get('x-ratelimit-remaining') if error.headers else None
