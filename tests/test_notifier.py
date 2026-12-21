@@ -47,6 +47,7 @@ def test_notifies_once_when_behind(pinned, state_home: Path, out) -> None:
 
     assert outcome.checked
     assert (outcome.current, outcome.latest) == ('v1.0.0', 'v2.0.0')
+    assert outcome.update_available
     assert source.calls == 1
     assert len(out.text.splitlines()) == 1
 

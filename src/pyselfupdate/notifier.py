@@ -59,9 +59,9 @@ class Outcome:
     current: str = ''
     latest: str = ''
 
-    @property
-    def update_available(self) -> bool:
-        return bool(self.latest) and self.latest != self.current
+    # The checked `Result`'s own verdict, copied rather than worked out again
+    # from `current` and `latest`.
+    update_available: bool = False
 
 
 def notify(
@@ -190,14 +190,15 @@ def _notify(
     stored.latest_version = result.latest
     state_module.write(stored)
 
+    outcome = Outcome(checked=True, current=result.current, latest=result.latest, update_available=result.update_available)
     if not result.update_available:
-        return Outcome(checked=True, current=result.current, latest=result.latest)
+        return outcome
 
     message = f'{tool} {result.latest} available (running {result.current})'
     if update_command:
         message += f' — run `{tool} {update_command}`'
     _emit(message, out=out, defer=defer)
-    return Outcome(checked=True, current=result.current, latest=result.latest)
+    return outcome
 
 
 def _emit(message: str, *, out: TextIO | None, defer: bool) -> None:
