@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import sys
+from collections.abc import Callable
 from dataclasses import dataclass
 from dataclasses import field
 from dataclasses import replace
@@ -91,7 +92,7 @@ def check(config: Config) -> Result:
 
     Raises `NotInstalledError` when the receipt cannot be read, and refuses no
     install the receipt describes. A caller reporting the result runs
-    `require_updatable` first, as `update` and `typercmd.run_update` do.
+    `require_updatable` first, as `update` does.
     `installed_from_release` says why a version alone cannot decide.
     """
     resolved = config.resolved()
@@ -119,9 +120,8 @@ def require_updatable(config: Config) -> Installation:
     """The installation an update would rewrite, refusing one that must not be.
 
     Public because it is the only part of an update that costs nothing and can
-    still refuse outright. A caller that orders the steps itself -- as
-    `typercmd.run_update` does, to fetch a changelog while the environment is
-    still intact -- keeps the refusal ahead of the network by starting here.
+    still refuse outright. A caller reporting what `check` found starts here,
+    so `check` reports only on an install that `update` would rewrite.
     """
     resolved = config.resolved()
     installation = read_installation(resolved.tool)
@@ -184,17 +184,24 @@ def install_release(config: Config, result: Result, installation: Installation, 
     return replace(result, applied=True, lock_missing=installation.kind is InstallKind.GIT and pins is None)
 
 
-def update(config: Config, *, quiet: bool = True) -> Result:
+def update(config: Config, *, quiet: bool = True, before_install: Callable[[Result], bool] | None = None) -> Result:
     """Check for a newer release and install it, in one call.
 
-    A no-op returning `applied=False` when already current. The composition of
-    `require_updatable`, `check` and `install_release`, in the order that keeps
-    a refusal cheap; a caller needing to do work between the check and the
-    install calls those three itself.
+    A no-op returning `applied=False` when already current. Runs
+    `require_updatable`, `check` and `install_release` in that order, so a
+    refusal costs no request.
+
+    `before_install` runs between the check and the install, and only when a
+    newer version exists. It gets the check's `Result`, while the environment
+    is still intact, so it is where a changelog is fetched or a module is
+    imported. Returning False stops there, and `update` returns that result
+    unapplied.
     """
     resolved = config.resolved()
     installation = require_updatable(resolved)
     result = check(resolved)
+    if result.update_available and before_install is not None and not before_install(result):
+        return result
     return install_release(resolved, result, installation, quiet=quiet)
 
 

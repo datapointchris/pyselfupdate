@@ -26,10 +26,9 @@ import typer
 from pyselfupdate.config import Config
 from pyselfupdate.errors import SelfUpdateError
 from pyselfupdate.install import exit_now
+from pyselfupdate.updater import Result
 from pyselfupdate.updater import changelog
-from pyselfupdate.updater import check
-from pyselfupdate.updater import install_release
-from pyselfupdate.updater import require_updatable
+from pyselfupdate.updater import update
 
 
 def update_help(tool: str, name: str, markup_mode: str | None) -> str:
@@ -92,9 +91,15 @@ def run_update(config: Config, *, check_only: bool = False, skip_changelog: bool
     after the update has succeeded.
     """
     tool = config.tool
+    subjects: list[str] = []
+
+    def before_install(found: Result) -> bool:
+        if not skip_changelog:
+            subjects.extend(changelog(config, found.current, found.latest))
+        return not check_only
+
     try:
-        installation = require_updatable(config)
-        result = check(config)
+        result = update(config, before_install=before_install)
     except SelfUpdateError as error:
         typer.echo(f'✗ {tool} update failed: {error}', err=True)
         raise typer.Exit(1) from error
@@ -104,22 +109,14 @@ def run_update(config: Config, *, check_only: bool = False, skip_changelog: bool
         _echo_warnings(tool, result.index_warning)
         return
 
-    subjects = [] if skip_changelog else changelog(config, result.current, result.latest)
-
-    if check_only:
+    if not result.applied:
         typer.echo(f'✓ {tool} update available: {result.current} → {result.latest}')
         _echo_warnings(tool, result.index_warning)
         _echo_changes(subjects)
         return
 
-    try:
-        installed = install_release(config, result, installation)
-    except SelfUpdateError as error:
-        typer.echo(f'✗ {tool} update failed: {error}', err=True)
-        raise typer.Exit(1) from error
-
     typer.echo(f'✓ {tool} updated: {result.current} → {result.latest}')
-    _echo_warnings(tool, installed.lock_warning, installed.index_warning)
+    _echo_warnings(tool, result.lock_warning, result.index_warning)
     _echo_changes(subjects)
     exit_now()
 

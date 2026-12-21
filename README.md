@@ -163,20 +163,24 @@ before the network, so `mytool update --check` refuses the same installs
 `update` does, printing the refusal and exiting 1. Both fetch the changelog
 before the install, because nothing can be imported after it.
 
-A caller that needs its own steps between the check and the install composes
-the three pieces `update` is made of:
+When a caller needs its own step between the check and the install, it passes
+`before_install`. `update` calls it with the check's `Result` only when a newer
+version exists, while the environment is still intact. Returning False stops
+before the install:
 
 ```python
 import sys
 
-from pyselfupdate import Config, changelog, check, exit_now, install_release, require_updatable
+from pyselfupdate import Config, Result, changelog, exit_now, update
 
 config = Config(tool='mytool', owner='you')
+notes: list[str] = []
 
-installation = require_updatable(config)  # refuses before any request
-result = check(config)  # the network, while the environment is intact
-notes = changelog(config, result.current, result.latest)  # fetched before the install, printed after
-installed = install_release(config, result, installation)  # a no-op when nothing is newer
+def before_install(found: Result) -> bool:
+    notes.extend(changelog(config, found.current, found.latest))  # fetched before the install, printed after
+    return True  # False reports what check found and installs nothing
+
+installed = update(config, before_install=before_install)
 print('\n'.join(notes))
 if installed.lock_warning:
     print(installed.lock_warning, file=sys.stderr)
