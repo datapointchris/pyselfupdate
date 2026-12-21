@@ -7,6 +7,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from dataclasses import field
 from dataclasses import replace
+from typing import assert_never
 
 from pyselfupdate import version as semver
 from pyselfupdate.config import Config
@@ -15,6 +16,7 @@ from pyselfupdate.errors import NoReleaseError
 from pyselfupdate.errors import NotInstalledError
 from pyselfupdate.install import Installation
 from pyselfupdate.install import InstallKind
+from pyselfupdate.install import local_install_refused
 from pyselfupdate.install import read_index_latest
 from pyselfupdate.install import read_installation
 from pyselfupdate.install import read_lock
@@ -105,11 +107,16 @@ def check(config: Config) -> Result:
         raise NoReleaseError(f'tag {release.tag!r} is not a semantic version')
 
     index_latest = ''
-    if installation.kind is InstallKind.INDEX:
-        served = read_index_latest(installation, timeout=resolved.timeout, allow_prerelease=resolved.allow_prerelease)
-        index_latest = latest = semver.canonical(served)
-        if not semver.is_valid(index_latest):
-            raise NoReleaseError(f'the package index serves {resolved.tool} {served}, which is not a semantic version')
+    match installation.kind:
+        case InstallKind.INDEX:
+            served = read_index_latest(installation, timeout=resolved.timeout, allow_prerelease=resolved.allow_prerelease)
+            index_latest = latest = semver.canonical(served)
+            if not semver.is_valid(index_latest):
+                raise NoReleaseError(f'the package index serves {resolved.tool} {served}, which is not a semantic version')
+        case InstallKind.GIT | InstallKind.LOCAL:
+            pass
+        case _:
+            assert_never(installation.kind)
 
     if semver.compare(latest, current) <= 0:
         latest = current
@@ -142,12 +149,16 @@ def installed_from_release(installation: Installation, tag_prefix: str) -> bool:
     as `1.2.3-post.3+<sha>`, a semver pre-release that ranks below the v1.2.3
     it is ahead of.
     """
-    if installation.kind is InstallKind.INDEX:
-        return True
-    if installation.kind is not InstallKind.GIT:
-        return False
-    revision = installation.revision
-    return revision.startswith(tag_prefix) and semver.is_valid(revision[len(tag_prefix) :])
+    match installation.kind:
+        case InstallKind.INDEX:
+            return True
+        case InstallKind.GIT:
+            revision = installation.revision
+            return revision.startswith(tag_prefix) and semver.is_valid(revision[len(tag_prefix) :])
+        case InstallKind.LOCAL:
+            return False
+        case _:
+            assert_never(installation.kind)
 
 
 def install_release(config: Config, result: Result, installation: Installation, *, quiet: bool = True) -> Result:
@@ -166,13 +177,19 @@ def install_release(config: Config, result: Result, installation: Installation, 
     if not result.update_available or result.release is None:
         return result
 
-    if installation.kind is InstallKind.GIT:
-        ref = result.release.install_ref()
-        pins = read_lock(
-            installation.url, ref, extras=installation.extras, package=installation.tool, subdirectory=installation.subdirectory
-        )
-    else:
-        ref, pins = result.latest, None
+    match installation.kind:
+        case InstallKind.GIT:
+            ref = result.release.install_ref()
+            pins = read_lock(
+                installation.url, ref, extras=installation.extras, package=installation.tool, subdirectory=installation.subdirectory
+            )
+            lock_missing = pins is None
+        case InstallKind.INDEX:
+            ref, pins, lock_missing = result.latest, None, False
+        case InstallKind.LOCAL:
+            raise local_install_refused(installation)
+        case _:
+            assert_never(installation.kind)
     run_install(
         requirement_for(installation, ref),
         quiet=quiet,
@@ -181,7 +198,7 @@ def install_release(config: Config, result: Result, installation: Installation, 
         source_flags=installation.source_flags,
     )
 
-    return replace(result, applied=True, lock_missing=installation.kind is InstallKind.GIT and pins is None)
+    return replace(result, applied=True, lock_missing=lock_missing)
 
 
 def update(config: Config, *, quiet: bool = True, before_install: Callable[[Result], bool] | None = None) -> Result:
@@ -249,9 +266,7 @@ def _current_version(config: Config) -> str:
 
 def _require_updatable(installation: Installation, tag_prefix: str) -> None:
     if installation.kind is InstallKind.LOCAL:
-        raise LocalInstallError(
-            f'{installation.tool} is installed from {installation.url}; update the checkout instead of reinstalling over it'
-        )
+        raise local_install_refused(installation)
     if not installed_from_release(installation, tag_prefix):
         raise LocalInstallError(
             f'{installation.tool} is installed from {installation.revision or "its default branch"} rather than a release tag, '

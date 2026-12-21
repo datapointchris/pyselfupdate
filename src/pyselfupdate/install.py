@@ -29,9 +29,11 @@ from importlib.metadata import PackageNotFoundError
 from importlib.metadata import version as installed_version
 from itertools import chain
 from pathlib import Path
+from typing import assert_never
 
 from pyselfupdate.errors import IndexUnreadableError
 from pyselfupdate.errors import InstallFailedError
+from pyselfupdate.errors import LocalInstallError
 from pyselfupdate.errors import LockUnreadableError
 from pyselfupdate.errors import NotInstalledError
 
@@ -329,13 +331,28 @@ def requirement_for(installation: Installation, ref: str) -> str:
     """The requirement string that installs `ref` of an already-installed tool, with the extras it has.
 
     An index install takes `ref` as a floor. uv records the specifier in the
-    receipt, and `uv tool upgrade` refuses to move an exact pin.
+    receipt, and `uv tool upgrade` refuses to move an exact pin. A local
+    install has no requirement that reinstalls it, so it raises
+    `LocalInstallError`.
     """
     named = f'{installation.tool}[{",".join(installation.extras)}]' if installation.extras else installation.tool
-    if installation.kind is InstallKind.GIT:
-        subdirectory = f'#subdirectory={installation.subdirectory}' if installation.subdirectory else ''
-        return f'{named} @ git+{installation.url}@{ref}{subdirectory}'
-    return f'{named}>={ref.removeprefix("v")}'
+    match installation.kind:
+        case InstallKind.GIT:
+            subdirectory = f'#subdirectory={installation.subdirectory}' if installation.subdirectory else ''
+            return f'{named} @ git+{installation.url}@{ref}{subdirectory}'
+        case InstallKind.INDEX:
+            return f'{named}>={ref.removeprefix("v")}'
+        case InstallKind.LOCAL:
+            raise local_install_refused(installation)
+        case _:
+            assert_never(installation.kind)
+
+
+def local_install_refused(installation: Installation) -> LocalInstallError:
+    """The error refusing to reinstall over a local checkout, which would discard the working copy."""
+    return LocalInstallError(
+        f'{installation.tool} is installed from {installation.url}; update the checkout instead of reinstalling over it'
+    )
 
 
 @dataclass(frozen=True)
