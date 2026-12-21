@@ -138,8 +138,8 @@ def test_token_func_is_skipped_when_a_cheaper_source_answered(
 ) -> None:
     """A caller that already has a credential must never pay for the expensive one.
 
-    Not "the last resort" any more: `token_from_command` runs after this, so what
-    the test holds is the skip rather than the position.
+    `token_from_command` runs after `token_func`, so the test holds the skip
+    rather than a position in the order.
     """
     monkeypatch.delenv('GITHUB_TOKEN', raising=False)
     monkeypatch.delenv('GH_TOKEN', raising=False)
