@@ -180,8 +180,10 @@ def _notify(
 
     try:
         result = check(resolved)
-    except SelfUpdateError as error:
-        stored.last_error = str(error)
+    except Exception as error:  # noqa: BLE001 - a caller's own Source can raise anything
+        # An empty last_error means the check succeeded, so an error with no
+        # message is recorded by its type.
+        stored.last_error = str(error) or type(error).__name__
         state_module.write(stored)
         return Outcome(skip=Skip.FAILED)
 

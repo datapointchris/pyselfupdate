@@ -80,19 +80,27 @@ def test_checks_again_once_the_interval_has_elapsed(pinned, state_home: Path, ou
     assert source.calls == 2
 
 
-def test_the_timestamp_is_written_before_the_check_not_after(pinned, state_home: Path, out) -> None:
+@pytest.mark.parametrize(
+    ('error', 'recorded'),
+    [
+        (SourceError('rate limit exceeded'), 'rate limit exceeded'),
+        # A source may raise anything, and an empty message would read as no error.
+        (TimeoutError(), 'TimeoutError'),
+    ],
+)
+def test_a_failed_check_spends_its_interval_and_records_its_error(pinned, state_home: Path, out, error: Exception, recorded: str) -> None:
     """gh stamps only on success, so a rate-limited user retries on every run.
 
     An interval exists to bound the request rate; only stamping first does that.
     """
-    source = StubSource(error=SourceError('rate limit exceeded'))
+    source = StubSource(error=error)
 
     outcome = notify(config(source), defer=False, interactive=True, out=out)
 
     assert outcome.skip is Skip.FAILED
     stored = written_state(state_home, 'demo')
     assert stored['checked_at_epoch'] > 0, 'a failed check must still consume its interval'
-    assert stored['last_error'] == 'rate limit exceeded'
+    assert stored['last_error'] == recorded
 
     # And the next run inside the window must not retry.
     assert notify(config(source), defer=False, interactive=True, out=out).skip is Skip.INTERVAL

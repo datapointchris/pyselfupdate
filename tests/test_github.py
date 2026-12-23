@@ -8,6 +8,7 @@ actually returns. goselfupdate does the same thing with httptest.
 from __future__ import annotations
 
 import json
+import socket
 import threading
 from collections.abc import Iterator
 from http.server import BaseHTTPRequestHandler
@@ -18,6 +19,7 @@ import pytest
 from pyselfupdate.config import Config
 from pyselfupdate.errors import NoReleaseError
 from pyselfupdate.errors import RateLimitedError
+from pyselfupdate.errors import SelfUpdateSourceFailure
 from pyselfupdate.errors import SourceError
 from pyselfupdate.github import GitHubSource
 from pyselfupdate.github import token_from_env
@@ -294,6 +296,17 @@ def test_an_unreachable_host_is_a_source_error(monkeypatch: pytest.MonkeyPatch) 
 
     with pytest.raises(SourceError, match='cannot reach'):
         source().latest_release()
+
+
+def test_a_host_that_connects_and_never_answers_is_a_source_failure(monkeypatch: pytest.MonkeyPatch) -> None:
+    """urllib wraps a failure to connect in URLError, but raises a read timeout bare."""
+    with socket.create_server(('127.0.0.1', 0)) as listener:
+        monkeypatch.setattr('pyselfupdate.github.API', f'http://127.0.0.1:{listener.getsockname()[1]}')
+
+        with pytest.raises(SelfUpdateSourceFailure) as raised:
+            GitHubSource(owner='datapointchris', repo='demo', timeout=0.1).latest_release()
+
+    assert isinstance(raised.value.__cause__, TimeoutError)
 
 
 def test_a_non_http_scheme_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:

@@ -303,6 +303,11 @@ class GitHubSource:
             raise _http_error(self.owner, self.repo, error, authenticated=bool(token)) from error
         except urllib.error.URLError as error:
             raise SelfUpdateSourceFailure(f'cannot reach {API}: {error.reason}') from error
+        except (OSError, http.client.HTTPException) as error:
+            # urllib wraps only a failure to send the request in URLError. A
+            # timeout or a dropped connection while reading the answer arrives
+            # as the socket or http.client raised it.
+            raise SelfUpdateSourceFailure(f'the connection to {API} failed: {error}') from error
         except json.JSONDecodeError as error:
             raise SelfUpdateSourceFailure(f'{API}{path} returned invalid JSON') from error
 
