@@ -96,15 +96,15 @@ command's own output rather than inside it.
 check that fails is recorded in the state file and swallowed, because an update
 notice must not be able to break the command the user typed.
 
-Nothing is printed when any of these hold:
+Nothing is printed when any of these hold. They are checked in this order:
 
 | Condition | Why |
 | --- | --- |
 | `NO_AUTO_UPDATE` or `MYTOOL_NO_AUTO_UPDATE` is set | Opted out |
+| Installed from a local path, an editable checkout, a branch or a commit | Nothing to compare against |
 | `--help` or `-h` comes before any `--` on the command line | typer runs the callback even for a subcommand's help screen, which is not work |
 | stdout or stderr is not a terminal | `mytool list > out 2>&1` must stay clean |
 | A variable in `pyselfupdate.notifier.CI_VARIABLES`, such as `CI`, is set | Not a human |
-| Installed from a local path, an editable checkout, a branch or a commit | Nothing to compare against |
 | Checked within the interval | One request per interval, not per invocation |
 
 The opt-out is presence-only, so `NO_AUTO_UPDATE=0` disables the notice, the

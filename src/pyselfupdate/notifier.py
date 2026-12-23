@@ -119,16 +119,19 @@ def enabled(config: Config, *, interactive: bool | None = None) -> tuple[bool, S
     is deliberately not consulted: this answers "is this tool opted in", not "is
     it due".
     """
+    # goselfupdate's order: the opt-out, the install, the terminal, CI. So a
+    # development install gives that reason wherever it runs. The help check is
+    # this library's own, and sits after the install check.
     if _disabled_by_env(config.tool):
         return False, Skip.DISABLED
+    if _is_local_install(config):
+        return False, Skip.LOCAL_INSTALL
     if _asking_for_help():
         return False, Skip.HELP
     if not (is_interactive() if interactive is None else interactive):
         return False, Skip.NOT_A_TTY
     if _in_ci():
         return False, Skip.CI
-    if _is_local_install(config):
-        return False, Skip.LOCAL_INSTALL
     return True, None
 
 
