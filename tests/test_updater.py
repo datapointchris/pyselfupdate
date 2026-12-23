@@ -188,6 +188,19 @@ def test_update_and_reexec_shows_the_lock_warning_before_replacing_the_process(
     ]
 
 
+def test_update_and_reexec_shows_the_index_warning_when_the_index_leaves_nothing_to_install(
+    make_receipt, installs, index: StubIndex, capsys
+) -> None:
+    make_receipt('demo', '{ name = "demo" }')
+    index.version = '1.0.0'
+
+    result = update_and_reexec(config(StubSource(tag='v2.0.0')))
+
+    assert not result.applied
+    assert result.index_warning
+    assert result.index_warning in capsys.readouterr().err
+
+
 def test_a_tag_with_no_lock_installs_unlocked_and_says_so(pinned, installs, held, lock: StubLock) -> None:
     lock.pins = None
 

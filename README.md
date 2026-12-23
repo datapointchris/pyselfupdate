@@ -132,8 +132,10 @@ fail in ways that are hard to read.
 
 So make `update` the last thing the process does, then call `exit_now`. Or call
 `update_and_reexec`, which replaces the process with the release it installed,
-running the same command line. `update_and_reexec` writes `lock_warning` to
-stderr itself before the re-exec, because its caller never sees the `Result`.
+running the same command line. `update_and_reexec` writes `lock_warning` and
+`index_warning` to stderr itself, because its caller never sees the `Result` of
+an install. When nothing is installed it returns the `Result`, having already
+written any `index_warning`.
 
 `check` reports what `update` would install, and installs nothing:
 

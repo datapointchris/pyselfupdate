@@ -227,13 +227,15 @@ def update_and_reexec(config: Config, *, quiet: bool = True) -> Result:
 
     Returns normally only when nothing was installed; otherwise it does not
     return at all. The caller never sees the `Result` of an install, so this
-    writes its `lock_warning` and `index_warning` to stderr before the re-exec.
+    writes `lock_warning` and `index_warning` to stderr itself. It also writes
+    `index_warning` when nothing was installed, since an index that lags the
+    newest release can be the reason.
     """
     result = update(config, quiet=quiet)
+    for warning in (result.lock_warning, result.index_warning):
+        if warning:
+            print(f'! {config.tool}: {warning}', file=sys.stderr)
     if result.applied:
-        for warning in (result.lock_warning, result.index_warning):
-            if warning:
-                print(f'! {config.tool}: {warning}', file=sys.stderr)
         reexec()
     return result
 
