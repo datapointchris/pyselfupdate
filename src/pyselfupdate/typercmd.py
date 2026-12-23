@@ -26,6 +26,7 @@ import typer
 from pyselfupdate.config import Config
 from pyselfupdate.errors import SelfUpdateError
 from pyselfupdate.install import exit_now
+from pyselfupdate.terminal_text import strip_control_sequences
 from pyselfupdate.updater import Result
 from pyselfupdate.updater import changelog
 from pyselfupdate.updater import update
@@ -101,36 +102,41 @@ def run_update(config: Config, *, check_only: bool = False, skip_changelog: bool
     try:
         result = update(config, before_install=before_install)
     except SelfUpdateError as error:
-        typer.echo(f'✗ {tool} update failed: {error}', err=True)
+        _echo(f'✗ {tool} update failed: {error}', err=True)
         raise typer.Exit(1) from error
 
     if not result.update_available:
-        typer.echo(f'✓ {tool} already at latest: {result.latest}')
+        _echo(f'✓ {tool} already at latest: {result.latest}')
         _echo_warnings(tool, result.index_warning)
         return
 
     if not result.applied:
-        typer.echo(f'✓ {tool} update available: {result.current} → {result.latest}')
+        _echo(f'✓ {tool} update available: {result.current} → {result.latest}')
         _echo_warnings(tool, result.index_warning)
         _echo_changes(subjects)
         return
 
-    typer.echo(f'✓ {tool} updated: {result.current} → {result.latest}')
+    _echo(f'✓ {tool} updated: {result.current} → {result.latest}')
     _echo_warnings(tool, result.lock_warning, result.index_warning)
     _echo_changes(subjects)
     exit_now()
 
 
+def _echo(text: str, *, err: bool = False) -> None:
+    """Every line this command prints goes through here, so none reaches the terminal unstripped."""
+    typer.echo(strip_control_sequences(text), err=err)
+
+
 def _echo_warnings(tool: str, *warnings: str) -> None:
     for warning in warnings:
         if warning:
-            typer.echo(f'! {tool}: {warning}', err=True)
+            _echo(f'! {tool}: {warning}', err=True)
 
 
 def _echo_changes(subjects: list[str]) -> None:
     if not subjects:
         return
-    typer.echo('')
-    typer.echo('Changes:')
+    _echo('')
+    _echo('Changes:')
     for subject in subjects:
-        typer.echo(f'  • {subject}')
+        _echo(f'  • {subject}')

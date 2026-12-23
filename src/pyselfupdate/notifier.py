@@ -23,6 +23,7 @@ from pyselfupdate import state as state_module
 from pyselfupdate.config import Config
 from pyselfupdate.errors import SelfUpdateError
 from pyselfupdate.install import read_installation
+from pyselfupdate.terminal_text import strip_control_sequences
 from pyselfupdate.updater import check
 from pyselfupdate.updater import installed_from_release
 
@@ -205,6 +206,7 @@ def _notify(
 
 def _emit(message: str, *, out: TextIO | None, defer: bool) -> None:
     stream = out or sys.stderr
+    message = strip_control_sequences(message)
     if not defer:
         print(message, file=stream)
         return

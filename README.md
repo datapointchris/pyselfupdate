@@ -182,10 +182,14 @@ def before_install(found: Result) -> bool:
     notes.extend(changelog(config, found.current, found.latest))  # fetched before the install, printed after
     return True  # False reports what check found and installs nothing
 
+def printable(text: str) -> str:
+    return ''.join(filter(str.isprintable, text))  # a commit subject can hold terminal escape sequences
+
 installed = update(config, before_install=before_install)
-print('\n'.join(notes))
+for note in notes:
+    print(printable(note))
 if installed.lock_warning:
-    print(installed.lock_warning, file=sys.stderr)
+    print(printable(installed.lock_warning), file=sys.stderr)
 exit_now()  # flushes, then exits without unwinding through code that may import
 ```
 

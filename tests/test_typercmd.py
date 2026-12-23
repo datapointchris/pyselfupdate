@@ -140,6 +140,15 @@ def test_check_only_reports_without_installing(pinned, installs, exits, capsys) 
     assert '  • feat: one' in output
 
 
+def test_a_commit_subject_cannot_drive_the_terminal(pinned, installs, exits, capsys) -> None:
+    """One subject sets the clipboard, titles the window, clears the screen, colors text and moves the cursor."""
+    hostile = 'a\x1b]52;c;cHduZWQ=\x07b\x1b]0;title\x1b\\c\x1b[2J\x1b[31md\x9b1Ae\x1b(Bf\r\x00\x85g'
+
+    run_update(config(RecordingSource([], subjects=[hostile])), check_only=True)
+
+    assert capsys.readouterr().out.splitlines()[-1].endswith(' abcdefg')
+
+
 @pytest.mark.parametrize(
     ('requirement', 'check_only', 'reason'),
     [

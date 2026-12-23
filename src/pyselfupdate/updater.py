@@ -25,6 +25,7 @@ from pyselfupdate.install import requirement_for
 from pyselfupdate.install import run_install
 from pyselfupdate.source import Changeloger
 from pyselfupdate.source import Release
+from pyselfupdate.terminal_text import strip_control_sequences
 
 
 @dataclass(frozen=True)
@@ -234,14 +235,17 @@ def update_and_reexec(config: Config, *, quiet: bool = True) -> Result:
     result = update(config, quiet=quiet)
     for warning in (result.lock_warning, result.index_warning):
         if warning:
-            print(f'! {config.tool}: {warning}', file=sys.stderr)
+            print(strip_control_sequences(f'! {config.tool}: {warning}'), file=sys.stderr)
     if result.applied:
         reexec()
     return result
 
 
 def changelog(config: Config, from_version: str, to_version: str) -> list[str]:
-    """Commit subjects between two versions.
+    """Commit subjects between two versions, as their authors wrote them.
+
+    A subject can hold terminal escape sequences, which a caller strips before
+    printing it. `run_update` does so itself.
 
     Returns an empty list when the source cannot produce one, which is not an
     error: a missing changelog must never fail an update that succeeded.

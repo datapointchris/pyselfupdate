@@ -28,6 +28,7 @@ shared across all three, so a rename in one breaks the other two. They do
 | `updater.py` | `check`, `update`, `changelog` |
 | `notifier.py` | The gate, the interval, the notice |
 | `state.py` | The shared `autoupdate-<machine>.json` schema, and the machine derivation that names it |
+| `terminal_text.py` | The strip every print applies, so text written elsewhere cannot drive the terminal |
 | `typercmd.py` | The typer `update` command. The only module importing typer |
 
 `updater.py` and `notifier.py` are named for the module, not the function they
