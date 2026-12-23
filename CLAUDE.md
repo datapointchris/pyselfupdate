@@ -96,9 +96,9 @@ caller uses it. That function is where a timeout or a test stub attaches, once.
   two names, and neither box then sees the other's.
 
 The self-update design rules are shared with the two siblings: notify never
-raises or prints, the timestamp is stamped before the network call, version
-comparison stays byte-compatible with the siblings, and the state schema is
-shared across all three. Where they land in this repo:
+raises and never prints an error, the timestamp is stamped before the network
+call, version comparison stays byte-compatible with the siblings, and the state
+schema is shared across all three. Where they land in this repo:
 `test_precedence_follows_the_specification` is the ordering-matrix assertion,
 and the notify path's no-raise guarantee is a design rule rather than a
 collection of individual try/excepts.
