@@ -162,8 +162,10 @@ the wrong reason. Injection also lets a caller writing into a pager or a log
 say so, which nothing about the streams reveals. The seams here are
 `notify(interactive=...)` and `is_interactive(streams)`.
 
-`clean_environment` is autouse and clears every variable the gate reads, so a
-developer's own `CI=1` cannot change the result.
+`clean_environment` is autouse. It clears the shared gate variables, every name
+in `CI_VARIABLES`, `GITHUB_TOKEN` and `GH_TOKEN`, so a developer's own `CI=1`
+cannot change the result. It leaves the `DEMO_` forms alone, because `demo` is
+the tool these tests invent.
 
 ## Releasing
 

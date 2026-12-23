@@ -23,9 +23,10 @@ from pyselfupdate.install import Pins
 from pyselfupdate.notifier import CI_VARIABLES
 from pyselfupdate.source import Release
 
-# Every variable that can change what the gate decides. Cleared before each test
-# so a developer's own shell -- CI=1 in a terminal, an exported NO_AUTO_UPDATE --
-# cannot make the suite pass or fail for the wrong reason.
+# The gate and token variables a developer's own shell may hold. Cleared before
+# each test so CI=1 in a terminal, or an exported NO_AUTO_UPDATE, cannot make the
+# suite pass or fail for the wrong reason. The gate also reads `DEMO_` forms,
+# which are not cleared, because `demo` is the tool these tests invent.
 GATE_VARIABLES = (
     'NO_AUTO_UPDATE',
     'AUTO_UPDATE_INTERVAL',
