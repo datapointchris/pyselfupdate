@@ -9,11 +9,10 @@ from dataclasses import fields
 from dataclasses import replace
 
 from pyselfupdate.errors import InvalidConfigError
+from pyselfupdate.github import DEFAULT_TIMEOUT
 from pyselfupdate.github import GitHubSource
 from pyselfupdate.install import current_version
 from pyselfupdate.source import Source
-
-DEFAULT_TIMEOUT = 10.0
 
 
 @dataclass
