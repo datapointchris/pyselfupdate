@@ -49,7 +49,9 @@ caller uses it. That function is where a timeout or a test stub attaches, once.
   `install.read_lock` passes `LOCK_READ_TIMEOUT_SECONDS` to its clone and its
   export. `install.read_index_latest` passes `Config.timeout`, because the
   notify gate runs it. `install.run_install` passes none, because an install
-  killed part way leaves the environment half rewritten.
+  killed part way leaves the environment half rewritten. Each of those three
+  resolves uv through `install.uv_executable`, which raises the caller's own
+  error class when uv is not on PATH.
 - **The state file** is written only by `state.write`, by rename so a reader
   never sees half a file. The clone `read_lock` reads, and the pin and
   requirement files `run_install` hands to uv, live in a temporary directory

@@ -36,6 +36,7 @@ from pyselfupdate.errors import InstallFailedError
 from pyselfupdate.errors import LocalInstallError
 from pyselfupdate.errors import LockUnreadableError
 from pyselfupdate.errors import NotInstalledError
+from pyselfupdate.errors import SelfUpdateError
 
 RECEIPT_NAME = 'uv-receipt.toml'
 
@@ -302,12 +303,7 @@ def read_index_latest(installation: Installation, *, timeout: float, allow_prere
     command someone typed returns. Raises `IndexUnreadableError` when uv is not
     on PATH, outlasts the bound, or names no version.
     """
-    uv = shutil.which('uv')
-    if not uv:
-        raise IndexUnreadableError(
-            f'uv is not on PATH, so the versions of {installation.tool} its package index serves cannot be read. '
-            'Add the directory holding uv to PATH, then check again'
-        )
+    uv = uv_executable(IndexUnreadableError, f'the versions of {installation.tool} its package index serves cannot be read')
     python = () if '--python' in installation.source_flags else ('--python', sys.executable)
     prerelease = ('--prerelease', 'allow') if allow_prerelease else ()
     command = [uv, *INDEX_READ, *installation.source_flags, *python, *prerelease]
@@ -406,13 +402,12 @@ def read_lock(url: str, ref: str, *, extras: Sequence[str] = (), package: str = 
     `install_release` installs that tag unlocked and sets `lock_missing`.
     """
     git = shutil.which('git')
-    uv = shutil.which('uv')
-    if not git or not uv:
-        missing = 'git' if not git else 'uv'
+    if not git:
         raise LockUnreadableError(
-            f'{missing} is not on PATH, so the uv.lock at {ref} cannot be read. '
-            f'Install {missing}, or add the directory holding it to PATH, then run the update again'
+            f'git is not on PATH, so the uv.lock at {ref} cannot be read. '
+            'Install git, or add the directory holding it to PATH, then run the update again'
         )
+    uv = uv_executable(LockUnreadableError, f'the uv.lock at {ref} cannot be read')
 
     # A clone that cannot be deleted stays in the system temp, and the update goes ahead.
     with tempfile.TemporaryDirectory(prefix='pyselfupdate-lock-', ignore_cleanup_errors=True) as scratch:
@@ -517,12 +512,7 @@ def run_install(
     The install runs unbounded. Killed part way, it leaves the tool's
     environment half rewritten, which is worse than a slow install.
     """
-    executable = shutil.which('uv')
-    if not executable:
-        raise InstallFailedError(
-            'uv is not on PATH, so the tool cannot reinstall itself. '
-            'Add the directory holding uv to PATH, or install uv from https://docs.astral.sh/uv/, then run the update again'
-        )
+    executable = uv_executable(InstallFailedError, 'the tool cannot reinstall itself')
 
     with tempfile.TemporaryDirectory(prefix='pyselfupdate-pins-', ignore_cleanup_errors=True) as scratch:
         held = pins.arguments(Path(scratch)) if pins else []
@@ -551,6 +541,21 @@ def run_command(
     unbounded. `stdin` is written to the program's standard input.
     """
     return subprocess.run(command, cwd=cwd, input=stdin, capture_output=True, text=True, check=False, timeout=timeout)
+
+
+def uv_executable(error: type[SelfUpdateError], purpose: str) -> str:
+    """The full path of uv, which every uv command this package runs starts with.
+
+    Raises `error` when uv is not on PATH. Each caller passes its own error
+    class, and `purpose` names what the missing uv stops.
+    """
+    uv = shutil.which('uv')
+    if not uv:
+        raise error(
+            f'uv is not on PATH, so {purpose}. '
+            'Add the directory holding uv to PATH, or install uv from https://docs.astral.sh/uv/, then try again'
+        )
+    return uv
 
 
 def _reason(completed: subprocess.CompletedProcess[str]) -> str:
