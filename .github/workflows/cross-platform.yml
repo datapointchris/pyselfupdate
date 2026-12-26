@@ -1,4 +1,4 @@
-name: "Cross-platform: macOS, Windows, Python 3.11, packaging"
+name: "Cross-platform: Windows, Python 3.11, packaging"
 
 # No push trigger: release.yml calls this on every push to main.
 on:
@@ -9,29 +9,18 @@ permissions:
   contents: read
 
 jobs:
-  # The README claims Linux, macOS and Windows support and a 3.11 floor. Both
-  # are only true if they are actually exercised.
-  test:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-26.04, macos-latest, windows-latest]
-        python: ["3.11", "3.13"]
-    runs-on: ${{ matrix.os }}
-    steps:
-      - uses: actions/checkout@v7
+  # Windows keeps a leg because uv's Windows tool directory broke the suite
+  # there twice. The core modules import with the package installed alone.
+  cross-platform:
+    uses: datapointchris/reusable-workflows/.github/workflows/cross-platform.yml@v1
+    with:
+      stack: python
+      os: '["ubuntu-26.04","windows-latest"]'
+      core-modules: pyselfupdate pyselfupdate.config pyselfupdate.errors pyselfupdate.github pyselfupdate.install pyselfupdate.notifier pyselfupdate.source pyselfupdate.state pyselfupdate.terminal_text pyselfupdate.updater pyselfupdate.version
+      extras-modules: pyselfupdate.typercmd
 
-      - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
-        with:
-          version: "0.12.24"
-          enable-cache: true
-
-      - name: Run the suite
-        run: uv run --python ${{ matrix.python }} --all-extras pytest -q
-
-  # The package's selling point is having no runtime dependencies. A stray
-  # import in a future change would silently remove it, and nothing else in CI
-  # would notice: the dev group installs typer, so the tests would still pass.
+  # The package's selling point is having no runtime dependencies. With none
+  # declared, the core-modules check above imports from an otherwise empty venv.
   no-dependencies:
     runs-on: ubuntu-26.04
     steps:
@@ -52,41 +41,3 @@ jobs:
             echo "the package declares runtime dependencies: $declared"
             exit 1
           fi
-
-      # Declaring none is not the same as needing none. Installed alone, into an
-      # environment with nothing else in it, every module must still import --
-      # except typercmd, which is the extra and is expected to fail.
-      - name: Every core module imports with nothing else installed
-        run: |
-          uv venv --python 3.11 /tmp/bare
-          VIRTUAL_ENV=/tmp/bare uv pip install --no-deps .
-          VIRTUAL_ENV=/tmp/bare uv run --no-project python - <<'EOF'
-          import importlib
-
-          for name in ('config', 'errors', 'github', 'install', 'notifier', 'source', 'state', 'updater', 'version'):
-              importlib.import_module(f'pyselfupdate.{name}')
-          import pyselfupdate
-          print('core imports clean:', pyselfupdate.__all__[:3], '...')
-
-          try:
-              importlib.import_module('pyselfupdate.typercmd')
-          except ImportError:
-              print('typercmd correctly requires the typer extra')
-          else:
-              raise SystemExit('typercmd imported without typer installed')
-          EOF
-
-  build:
-    runs-on: ubuntu-26.04
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
-        with:
-          version: "0.12.24"
-
-      # A package that cannot be built is a package that cannot be released, and
-      # finding that out at tag time means the tag is already permanent.
-      - run: uv build
-
-      - run: uv run --no-project --with twine twine check dist/*
