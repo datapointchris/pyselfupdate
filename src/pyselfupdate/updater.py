@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import shlex
 import sys
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -266,6 +267,11 @@ def _current_version(config: Config) -> str:
     usually parses, so `installed_from_release` refuses a branch install from
     the receipt instead.
     """
+    if not config.version:
+        raise LocalInstallError(
+            f'{config.tool} reports no version, because no distribution named {config.package!r} is installed. '
+            f'Set Config.package to the name of the distribution that ships {config.tool}'
+        )
     canonical = semver.canonical(config.version)
     if not semver.is_valid(canonical):
         raise LocalInstallError(f'{config.tool} reports version {config.version!r}, which is not a release version')
@@ -278,12 +284,27 @@ def _require_updatable(installation: Installation, tag_prefix: str) -> None:
     if not installed_from_release(installation, tag_prefix):
         raise LocalInstallError(
             f'{installation.tool} is installed from {installation.revision or "its default branch"} rather than a release tag, '
-            f'so a release version cannot be compared against it; '
-            f'reinstall from a tagged release to enable updates'
+            f'so a release version cannot be compared against it. '
+            f'Reinstall a release to enable updates, naming it in place of <version>: '
+            f'`{_reinstall_command(installation, f"{tag_prefix}v<version>")}`'
         )
     if installation.unrebuildable:
+        names = ', '.join(installation.unrebuildable)
+        ref = installation.revision if installation.kind is InstallKind.GIT else '<version>'
         raise NotInstalledError(
-            f'{installation.tool} was installed with {", ".join(installation.unrebuildable)}, '
-            f'which an update cannot pass back to uv and would drop. '
-            f'Reinstall {installation.tool} by hand with `uv tool install --force`'
+            f'{installation.tool} was installed with {names}, which an update cannot pass back to uv and would drop. '
+            f'Reinstall {installation.tool} by hand, adding {names} back to this command: '
+            f'`{_reinstall_command(installation, ref)}`'
         )
+
+
+def _reinstall_command(installation: Installation, ref: str) -> str:
+    """The `uv tool install --force` command that reinstalls `ref` with the receipt's sources and other requirements.
+
+    For a refusal to print, so the reader can reinstall by hand what an update
+    will not.
+    """
+    beside: list[str] = []
+    for line in installation.with_requirements:
+        beside += ['--with-editable', line.removeprefix('-e ')] if line.startswith('-e ') else ['--with', line]
+    return shlex.join(['uv', 'tool', 'install', '--force', *installation.source_flags, *beside, requirement_for(installation, ref)])
