@@ -107,17 +107,17 @@ def run_update(config: Config, *, check_only: bool = False, skip_changelog: bool
 
     if not result.update_available:
         _echo(f'✓ {tool} already at latest: {result.latest}')
-        _echo_warnings(tool, result.index_warning)
+        _echo_warnings(tool, result.warnings)
         return
 
     if not result.applied:
         _echo(f'✓ {tool} update available: {result.current} → {result.latest}')
-        _echo_warnings(tool, result.index_warning)
+        _echo_warnings(tool, result.warnings)
         _echo_changes(subjects)
         return
 
     _echo(f'✓ {tool} updated: {result.current} → {result.latest}')
-    _echo_warnings(tool, result.lock_warning, result.index_warning)
+    _echo_warnings(tool, result.warnings)
     _echo_changes(subjects)
     exit_now()
 
@@ -127,10 +127,9 @@ def _echo(text: str, *, err: bool = False) -> None:
     typer.echo(strip_control_sequences(text), err=err)
 
 
-def _echo_warnings(tool: str, *warnings: str) -> None:
+def _echo_warnings(tool: str, warnings: tuple[str, ...]) -> None:
     for warning in warnings:
-        if warning:
-            _echo(f'! {tool}: {warning}', err=True)
+        _echo(f'! {tool}: {warning}', err=True)
 
 
 def _echo_changes(subjects: list[str]) -> None:

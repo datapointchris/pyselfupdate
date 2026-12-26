@@ -60,11 +60,17 @@ class Result:
         return self.current != self.latest
 
     @property
-    def lock_warning(self) -> str:
-        """A line naming the tag when `lock_missing` is set, else an empty string.
+    def warnings(self) -> tuple[str, ...]:
+        """Every warning line this result carries, in the order a report prints them.
 
-        `run_update` and `update_and_reexec` print it to stderr.
+        Empty when there is nothing to warn about. A caller reporting the result
+        prints these rather than naming each warning property itself.
         """
+        return tuple(warning for warning in (self.lock_warning, self.index_warning) if warning)
+
+    @property
+    def lock_warning(self) -> str:
+        """A line naming the tag when `lock_missing` is set, else an empty string."""
         if not self.lock_missing:
             return ''
         tag = self.release.install_ref() if self.release else self.latest
@@ -72,10 +78,7 @@ class Result:
 
     @property
     def index_warning(self) -> str:
-        """A line naming both versions when the index serves other than the newest release, else an empty string.
-
-        `run_update` and `update_and_reexec` print it to stderr.
-        """
+        """A line naming both versions when the index serves other than the newest release, else an empty string."""
         if not self.index_latest or self.release is None:
             return ''
         released = semver.canonical(self.release.tag)
@@ -228,14 +231,13 @@ def update_and_reexec(config: Config, *, quiet: bool = True) -> Result:
 
     Returns normally only when nothing was installed; otherwise it does not
     return at all. The caller never sees the `Result` of an install, so this
-    writes `lock_warning` and `index_warning` to stderr itself. It also writes
-    `index_warning` when nothing was installed, since an index that lags the
-    newest release can be the reason.
+    writes the result's `warnings` to stderr itself. It writes them when
+    nothing was installed too, since an index that lags the newest release can
+    be the reason.
     """
     result = update(config, quiet=quiet)
-    for warning in (result.lock_warning, result.index_warning):
-        if warning:
-            print(strip_control_sequences(f'! {config.tool}: {warning}'), file=sys.stderr)
+    for warning in result.warnings:
+        print(strip_control_sequences(f'! {config.tool}: {warning}'), file=sys.stderr)
     if result.applied:
         reexec()
     return result

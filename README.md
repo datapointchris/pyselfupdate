@@ -132,10 +132,10 @@ fail in ways that are hard to read.
 
 So make `update` the last thing the process does, then call `exit_now`. Or call
 `update_and_reexec`, which replaces the process with the release it installed,
-running the same command line. `update_and_reexec` writes `lock_warning` and
-`index_warning` to stderr itself, because its caller never sees the `Result` of
-an install. When nothing is installed it returns the `Result`, having already
-written any `index_warning`.
+running the same command line. `update_and_reexec` writes the result's
+`warnings` to stderr itself, because its caller never sees the `Result` of an
+install. When nothing is installed it returns the `Result`, having already
+written its `warnings`.
 
 `check` reports what `update` would install, and installs nothing:
 
@@ -163,7 +163,8 @@ registers `mytool update`. `run_update(config, check_only=...)` is the same
 reporting, for a CLI that declares the command itself. Both read the receipt
 before the network, so `mytool update --check` refuses the same installs
 `update` does, printing the refusal and exiting 1. Both fetch the changelog
-before the install, because nothing can be imported after it.
+before the install, because nothing can be imported after it. Both print the
+result's `warnings` to stderr.
 
 When a caller needs its own step between the check and the install, it passes
 `before_install`. `update` calls it with the check's `Result` only when a newer
@@ -188,8 +189,8 @@ def printable(text: str) -> str:
 installed = update(config, before_install=before_install)
 for note in notes:
     print(printable(note))
-if installed.lock_warning:
-    print(printable(installed.lock_warning), file=sys.stderr)
+for warning in installed.warnings:  # lock_warning and index_warning, where set
+    print(printable(warning), file=sys.stderr)
 exit_now()  # flushes, then exits without unwinding through code that may import
 ```
 
@@ -221,7 +222,7 @@ later `uv tool upgrade` stays held to them.
 | The tag | What `update` does |
 | --- | --- |
 | Carries a `uv.lock` | Installs the locked versions |
-| Carries none | Installs unlocked and sets `lock_missing`. `lock_warning` names the tag, and `run_update` and `update_and_reexec` print it |
+| Carries none | Installs unlocked and sets `lock_missing`. `lock_warning` names the tag, and `warnings` carries it |
 | Will not clone, uv will not export its lock, or git or uv is not on `PATH` | Raises `LockUnreadableError` and installs nothing |
 
 A tool that is one member of a uv workspace installs as
@@ -256,7 +257,7 @@ credentials the reinstall uses. The version uv names becomes `latest`, and
 | The index serves | What `check` reports |
 | --- | --- |
 | The newest release | `latest` is that release |
-| Another version | `latest` is the index's version, or `current` when that is not newer. `index_warning` names both versions, and `run_update` and `update_and_reexec` print it |
+| Another version | `latest` is the index's version, or `current` when that is not newer. `index_warning` names both versions, and `warnings` carries it |
 | Nothing uv can read within `Config.timeout` seconds | Raises `IndexUnreadableError` |
 
 An install from an index reads no lock, because a wheel carries none. It
