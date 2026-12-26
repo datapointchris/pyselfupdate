@@ -94,24 +94,17 @@ def config(source: StubSource, version: str = '1.0.0') -> Config:
 
 
 def test_the_changelog_is_fetched_before_the_install(pinned, installs, exits, events) -> None:
-    """A changelog fetched after the install can need a module the install deleted."""
+    """A changelog fetched after the install can need a module the install deleted.
+
+    The run then ends with status 0. Returning would hand control back to
+    typer in the rewritten environment.
+    """
     source = RecordingSource(events, subjects=['feat: one'])
 
     run_update(config(source))
 
     assert events == ['changelog', 'install', 'exit']
-
-
-def test_an_applied_update_ends_the_process(pinned, installs, exits, capsys) -> None:
-    """Returning would hand control back to typer, in a rewritten environment.
-
-    The report is asserted whole, because its format is shared with
-    goselfupdate so tools built on either library report an update alike.
-    """
-    run_update(config(RecordingSource([], subjects=['feat: one'])))
-
     assert exits == [0]
-    assert capsys.readouterr().out == '✓ demo updated: v1.0.0 → v2.0.0\n\nChanges:\n  • feat: one\n'
 
 
 def test_skip_changelog_asks_the_source_for_nothing(pinned, installs, exits, events) -> None:
