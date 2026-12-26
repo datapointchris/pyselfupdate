@@ -72,7 +72,6 @@ def notify(
     out: TextIO | None = None,
     defer: bool = True,
     interactive: bool | None = None,
-    update_command: str | None = 'update',
 ) -> Outcome:
     """Check at most once per interval and print one line when behind.
 
@@ -89,22 +88,12 @@ def notify(
     a log, a structured-output mode -- since nothing about the streams
     themselves reveals that.
 
-    `update_command` is the subcommand the notice tells the reader to run, as
-    in `<tool> <update_command>`. Pass the name given to `add_update_command`
-    when it is not `update`, or None for a tool with no update command, which
-    prints the notice without a hint. Nothing here checks the name against the
-    consumer's command tree, so a wrong one prints a hint the reader's retry
-    fails on.
+    The notice tells the reader to run `<tool> <config.update_command>`, the
+    command `add_update_command` registers from the same field. A None field
+    prints the notice without that hint.
     """
     try:
-        return _notify(
-            config,
-            interval=interval,
-            out=out,
-            defer=defer,
-            interactive=interactive,
-            update_command=update_command,
-        )
+        return _notify(config, interval=interval, out=out, defer=defer, interactive=interactive)
     except SelfUpdateError:
         return Outcome(skip=Skip.FAILED)
     except Exception:  # noqa: BLE001 - a notice may never break the caller
@@ -162,7 +151,6 @@ def _notify(
     out: TextIO | None,
     defer: bool,
     interactive: bool | None,
-    update_command: str | None,
 ) -> Outcome:
     resolved = config.resolved()
     tool = resolved.tool
@@ -201,8 +189,8 @@ def _notify(
         return outcome
 
     message = f'{tool} {result.latest} available (running {result.current})'
-    if update_command:
-        message += f' — run `{tool} {update_command}`'
+    if resolved.update_command:
+        message += f' — run `{tool} {resolved.update_command}`'
     _emit(message, out=out, defer=defer)
     return outcome
 

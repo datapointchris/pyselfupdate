@@ -59,6 +59,12 @@ class Config:
     # this prefix followed by a semantic version is refused as a branch install.
     tag_prefix: str = ''
 
+    # The subcommand that installs an update, as in `<tool> update`.
+    # `add_update_command` registers the command under this name, and the
+    # notice tells the reader to run it. None for a tool with no update
+    # command, whose notice then ends after the versions.
+    update_command: str | None = 'update'
+
     # Locates releases. Defaults to a GitHubSource built from the fields above.
     source: Source | None = None
 

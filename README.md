@@ -116,11 +116,12 @@ each variable is its name uppercased, with `-` written as `_`.
 A command writing into a pager, a log or a structured-output mode calls
 `notify(config, interactive=False)`. Nothing about the streams reveals that.
 
-The line names `mytool update` by default. A tool that registers the command
-under another name passes the same name, as in
-`add_update_command(app, CONFIG, name='self-update')` beside
-`notify(CONFIG, update_command='self-update')`. A tool with no update command
-passes `update_command=None`, and the line ends after the versions.
+The line names `mytool update` by default. The command's name is one field,
+`Config.update_command`, which `add_update_command` registers and the notice
+names. A tool that wants another name sets it once, as in
+`Config(tool='mytool', owner='you', update_command='self-update')`. A tool with
+no update command sets `update_command=None`, and the line ends after the
+versions.
 
 ## `update` — rebuilds the environment it runs in, so it runs last
 
@@ -306,6 +307,7 @@ config = Config(
     timeout=10.0,  # seconds per read: the release source's, and uv's read of an index
     tag_prefix='',  # 'cli/' for tags like cli/v1.2.3
     allow_prerelease=False,
+    update_command='update',  # the subcommand add_update_command registers and the notice names; None for none
     source=None,  # a custom Source; defaults to a GitHubSource built from the fields above
 )
 ```

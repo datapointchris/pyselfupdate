@@ -24,6 +24,7 @@ from __future__ import annotations
 import typer
 
 from pyselfupdate.config import Config
+from pyselfupdate.errors import InvalidConfigError
 from pyselfupdate.errors import SelfUpdateError
 from pyselfupdate.install import exit_now
 from pyselfupdate.terminal_text import strip_control_sequences
@@ -61,8 +62,18 @@ def update_help(tool: str, name: str, markup_mode: str | None) -> str:
     return f'Update {tool} to the latest release\n\nExamples:\n\n{block}'
 
 
-def add_update_command(app: typer.Typer, config: Config, *, name: str = 'update') -> None:
-    """Register `<tool> update` on an existing typer app."""
+def add_update_command(app: typer.Typer, config: Config) -> None:
+    """Register `<tool> <config.update_command>` on an existing typer app.
+
+    The notice reads the same field, so it names the command registered here.
+    Raises `InvalidConfigError` when the field is None.
+    """
+    name = config.update_command
+    if not name:
+        raise InvalidConfigError(
+            f"{config.tool}'s Config sets update_command to None, so add_update_command has no name to register. "
+            "Set update_command to the subcommand's name, such as 'update'"
+        )
 
     @app.command(name=name, help=update_help(config.tool, name, app.rich_markup_mode))
     def update_command(
