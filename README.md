@@ -299,18 +299,13 @@ from pyselfupdate import Config
 config = Config(
     tool='mytool',  # required: the uv tool name, the state directory, the variable prefix
     owner='you',  # GitHub owner; required unless source is given
-    repo='mytool',  # defaults to tool
-    package='mytool',  # the distribution the version is read from; defaults to tool
-    version='1.2.3',  # defaults to that distribution's installed metadata
-    token='',  # see Authentication below; you almost certainly want the default
-    token_func=None,  # a source of your own, tried before $GITHUB_TOKEN_COMMAND
-    timeout=10.0,  # seconds per read: the release source's, and uv's read of an index
-    tag_prefix='',  # 'cli/' for tags like cli/v1.2.3
-    allow_prerelease=False,
-    update_command='update',  # the subcommand add_update_command registers and the notice names; None for none
-    source=None,  # a custom Source; defaults to a GitHubSource built from the fields above
+    tag_prefix='cli/',  # for a repository whose tags look like cli/v1.2.3
 )
 ```
+
+That example sets three fields. Every field, with its default and what it
+changes, is declared on `Config` in
+[`src/pyselfupdate/config.py`](https://github.com/datapointchris/pyselfupdate/blob/main/src/pyselfupdate/config.py).
 
 `source` is the seam for releases published somewhere other than GitHub. A
 `Source` is anything with `latest_release()` returning a `Release`. A source

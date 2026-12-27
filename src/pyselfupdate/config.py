@@ -28,7 +28,11 @@ class Config:
     # state file, and is what appears in messages.
     tool: str
 
+    # The GitHub owner of the repository that publishes releases. Required
+    # unless `source` is given.
     owner: str = ''
+
+    # The GitHub repository that publishes releases. Defaults to `tool`.
     repo: str = ''
 
     # The distribution name to read the running version from, when it differs
@@ -39,6 +43,9 @@ class Config:
     # which is correct for anything installed as a uv tool.
     version: str = ''
 
+    # A GitHub token set in code, tried before every other credential. Leave it
+    # empty to take the environment's, as the README's Authentication section
+    # describes.
     token: str = ''
 
     # Resolves a token when `token` is empty and neither $GITHUB_TOKEN nor
@@ -51,6 +58,8 @@ class Config:
     # request, and for an index install uv's read of the package index.
     timeout: float = DEFAULT_TIMEOUT
 
+    # Whether a release GitHub marks as a prerelease counts as the latest.
+    # Configures the default GitHub source.
     allow_prerelease: bool = False
 
     # Selects one release stream in a repository publishing several, as in
@@ -68,6 +77,8 @@ class Config:
     # Locates releases. Defaults to a GitHubSource built from the fields above.
     source: Source | None = None
 
+    # Values of the caller's own. `resolved()` copies them into the resolved
+    # Config unchanged, and nothing in this package reads them.
     metadata: dict[str, str] = field(default_factory=dict)
 
     # The default source, kept while the fields it is built from are unchanged.
