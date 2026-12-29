@@ -152,10 +152,13 @@ def _notify(
     defer: bool,
     interactive: bool | None,
 ) -> Outcome:
-    resolved = config.resolved()
-    tool = resolved.tool
+    # Every gate reads only fields the caller set, so none of them pays for
+    # resolving: that reads the installed distribution's metadata. A config
+    # that cannot resolve raises after the gates and before the stamp, so it
+    # still writes no state.
+    tool = config.tool
 
-    allowed, reason = enabled(resolved, interactive=interactive)
+    allowed, reason = enabled(config, interactive=interactive)
     if not allowed:
         return Outcome(skip=reason)
 
@@ -163,6 +166,8 @@ def _notify(
     window = _interval(tool, interval)
     if not _is_due(stored, window):
         return Outcome(skip=Skip.INTERVAL)
+
+    resolved = config.resolved()
 
     # Stamped before the network call, not after. gh stamps only on success, so
     # a rate-limited or offline user re-hits the API on every single invocation

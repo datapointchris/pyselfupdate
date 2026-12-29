@@ -225,7 +225,7 @@ def test_state_carries_both_timestamp_forms(pinned, state_home: Path, out) -> No
 
 
 def test_notify_never_raises_even_when_everything_is_wrong(state_home: Path, out) -> None:
-    assert notify(Config(tool='')).skip is Skip.FAILED
+    assert not notify(Config(tool='')).checked
 
 
 @pytest.mark.parametrize(

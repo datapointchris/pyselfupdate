@@ -165,9 +165,8 @@ def test_token_func_is_skipped_when_a_cheaper_source_answered(
 def test_building_a_config_does_not_call_token_func() -> None:
     """The point of token_func is that it is not called until a request is made.
 
-    The notify gate resolves a Config on every invocation and declines most of
-    them without reaching the network; a subprocess in front of that gate is the
-    entire cost the field exists to avoid.
+    Most invocations end at a notify gate without reaching the network, and a
+    subprocess paid on those is the entire cost the field exists to avoid.
     """
     calls = 0
 

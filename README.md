@@ -345,10 +345,9 @@ It never raises. A command that is not installed, exits non-zero, or runs past
 request, which still works against a public repository.
 
 `token_func` is for a credential neither the environment nor a command can
-produce. It is called lazily, for the same reason the command is. The notify
-gate resolves a `Config` on every invocation and declines most of them without
-reaching the network, and a subprocess in front of that gate is the entire
-cost worth avoiding.
+produce. It is called lazily, for the same reason the command is. Most
+invocations end at a notify gate without reaching the network, and a
+subprocess paid on those is the entire cost worth avoiding.
 
 **The variable names and the default command belong to `GitHubSource`, not to
 `Config`.** A credential is the host's business. A `Source` for another code
